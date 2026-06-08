@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo CRUD App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .container { max-width: 720px; margin: 0 auto; padding: 40px 20px; }
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #94a3b8; margin-bottom: 32px; font-size: 0.9rem; }
+        .add-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .add-form input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 16px;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .add-form input[type="text"]:focus { border-color: #60a5fa; }
+        .add-form button {
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .add-form button:hover { background: #2563eb; }
+        .todo-count { color: #94a3b8; font-size: 0.85rem; margin-bottom: 16px; }
+        .todo-list { list-style: none; }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: #1e293b;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+        .todo-item:hover { background: #253348; }
+        .todo-item.completed .todo-title {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+        .todo-title { flex: 1; font-size: 0.95rem; }
+        .todo-desc {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            flex-basis: 100%;
+            margin-top: 4px;
+        }
+        .todo-actions { display: flex; gap: 6px; }
+        .btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-toggle {
+            background: #1e40af;
+            color: #93c5fd;
+        }
+        .btn-toggle:hover { background: #1e3a8a; }
+        .btn-delete {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+        .btn-delete:hover { background: #991b1b; }
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: #64748b;
+        }
+        .empty-state p { font-size: 1.1rem; margin-bottom: 8px; }
+        .api-section {
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid #334155;
+        }
+        .api-section h2 { font-size: 1.2rem; margin-bottom: 16px; color: #94a3b8; }
+        .api-endpoints { display: flex; flex-direction: column; gap: 8px; }
+        .endpoint {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #1e293b;
+            border-radius: 8px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+        .method {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+        .method.get { background: #1e3a5f; color: #60a5fa; }
+        .method.post { background: #14532d; color: #4ade80; }
+        .method.put { background: #713f12; color: #fbbf24; }
+        .method.delete { background: #7f1d1d; color: #f87171; }
+        .endpoint-url { color: #e2e8f0; }
+        .endpoint-desc { color: #94a3b8; margin-left: auto; font-family: sans-serif; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Todo CRUD</h1>
+        <p class="subtitle">A simple todo app — Create, Read, Update, Delete</p>
+
+        <form class="add-form" action="/add" method="POST">
+            <input type="text" name="title" placeholder="What needs to be done?" required>
+            <input type="text" name="description" placeholder="Description (optional)">
+            <button type="submit">+ Add</button>
+        </form>
+
+        {% if todos %}
+        <p class="todo-count">{{ todos|length }} todo{{ 's' if todos|length != 1 }}</p>
+        <ul class="todo-list">
+            {% for todo in todos %}
+            <li class="todo-item {% if todo.completed %}completed{% endif %}">
+                <span class="todo-title">{{ todo.title }}</span>
+                {% if todo.description %}
+                <span class="todo-desc">{{ todo.description }}</span>
+                {% endif %}
+                <div class="todo-actions">
+                    <a href="/toggle/{{ todo.id }}" class="btn btn-toggle">
+                        {% if todo.completed %}↩ Undo{% else %}✓ Done{% endif %}
+                    </a>
+                    <a href="/delete/{{ todo.id }}" class="btn btn-delete" onclick="return confirm('Delete this todo?')">✕</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state">
+            <p>✨ No todos yet</p>
+            <span style="color:#64748b;font-size:0.9rem;">Add one above to get started!</span>
+        </div>
+        {% endif %}
+
+        <div class="api-section">
+            <h2>🔌 REST API Endpoints</h2>
+            <div class="api-endpoints">
+                <div class="endpoint"><span class="method get">GET</span><span class="endpoint-url">/api/todos</span><span class="endpoint-desc">List all todos</span></div>
+                <div class="endpoint"><span class="method get">GET</span><span class="endpoint-url">/api/todos/&lt;id&gt;</span><span class="endpoint-desc">Get a todo</span></div>
+                <div class="endpoint"><span class="method post">POST</span><span class="endpoint-url">/api/todos</span><span class="endpoint-desc">Create todo <span style="color:#64748b;">{ "title": "...", "description": "..." }</span></span></div>
+                <div class="endpoint"><span class="method put">PUT</span><span class="endpoint-url">/api/todos/&lt;id&gt;</span><span class="endpoint-desc">Update todo</span></div>
+                <div class="endpoint"><span class="method delete">DELETE</span><span class="endpoint-url">/api/todos/&lt;id&gt;</span><span class="endpoint-desc">Delete todo</span></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
